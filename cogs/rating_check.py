@@ -13,6 +13,97 @@ from utils.embed import error_embed, info_embed
 from utils.image_util import ImageProcessingError, prepare_image
 
 
+def build_result_embed(match: dict, difficulty: str, score: int) -> discord.Embed:
+    rating = calculate_rating(score, match["constant"])
+    is_unknown = match["unknown"]
+
+    embed = info_embed(title="Rating 計算結果")
+    embed.add_field(
+        name="偵測到的歌曲",
+        value=f"{match['title']} | {difficulty}",
+        inline=False,
+    )
+    embed.add_field(name="偵測到的分數", value=f"{score:,}")
+    embed.add_field(
+        name="預計定數", value=f"{match['constant']:.1f}", inline=False
+    )
+    embed.add_field(name="計算出的 Rating", value=f"{rating:.2f}", inline=False)
+    embed.set_footer(
+        text="數據庫中貌似沒有找到定數呢～上面的是保底R值" if is_unknown else ""
+    )
+    return embed
+
+
+class SongSelect(discord.ui.Select):
+    def __init__(
+        self,
+        matches: list[dict],
+        difficulty: str,
+        score: int,
+        selected_index: int = 0,
+    ):
+        self.matches = matches[:25]
+        self.difficulty = difficulty
+        self.score = score
+        options = [
+            discord.SelectOption(
+                label=str(match["title"])[:100],
+                description=f"定數 {match['constant']:.1f}",
+                value=str(index),
+                default=index == selected_index,
+            )
+            for index, match in enumerate(self.matches)
+        ]
+        super().__init__(
+            placeholder="請選擇正確的歌曲",
+            min_values=1,
+            max_values=1,
+            options=options,
+        )
+
+    async def callback(self, interaction: discord.Interaction):
+        index = int(self.values[0])
+        match = self.matches[index]
+        embed = build_result_embed(match, self.difficulty, self.score)
+        view = RatingResultView(
+            self.matches, self.difficulty, self.score, selected_index=index
+        )
+        await interaction.response.edit_message(embed=embed, view=view)
+
+
+class RatingResultView(discord.ui.View):
+    def __init__(
+        self,
+        matches: list[dict],
+        difficulty: str,
+        score: int,
+        selected_index: int = 0,
+    ):
+        super().__init__(timeout=600.0)
+        self.matches = matches[:25]
+        self.difficulty = difficulty
+        self.score = score
+        self.selected_index = selected_index
+
+        button = discord.ui.Button(
+            label="選取歌曲", style=discord.ButtonStyle.secondary
+        )
+        button.callback = self.select_song
+        self.add_item(button)
+
+    async def select_song(self, interaction: discord.Interaction):
+        view = discord.ui.View(timeout=600.0)
+        view.add_item(
+            SongSelect(
+                self.matches,
+                self.difficulty,
+                self.score,
+                selected_index=self.selected_index,
+            )
+        )
+        await interaction.response.edit_message(view=view)
+
+
 @app_commands.guild_install()
 @app_commands.guild_only()
 class RatingCheckCog(commands.GroupCog, name="rating"):
@@ -100,26 +191,12 @@ class RatingCheckCog(commands.GroupCog, name="rating"):
             )
 
         most_confident = matches[0]
-        rating = calculate_rating(extracted_score, most_confident["constant"])
-        isUnknown = most_confident["unknown"]
-
-        embed = info_embed(title="Rating 計算結果")
-
-        embed.add_field(
-            name="偵測到的歌曲", 
-            value=f"{most_confident['title']} | {extracted_difficulty}", 
-            inline=False
+        embed = build_result_embed(
+            most_confident, extracted_difficulty, extracted_score
         )
-        embed.add_field(name="偵測到的分數", value=f"{extracted_score:,}")
-        embed.add_field(
-            name="預計定數", value=f"{most_confident['constant']:.1f}", inline=False
-        )
-        embed.add_field(name="計算出的 Rating", value=f"{rating:.2f}", inline=False)
-        embed.set_footer(
-            text="數據庫中貌似沒有找到定數呢～上面的是保底R值" if isUnknown else ""
-        )
+        view = RatingResultView(matches, extracted_difficulty, extracted_score)
 
-        await interaction.followup.send(embed=embed)
+        await interaction.followup.send(embed=embed, view=view)
 
 
 async def add(bot: commands.Bot):
