@@ -7,20 +7,19 @@ def build_result_embed(match: dict, difficulty: str, score: int) -> discord.Embe
     rating = calculate_rating(score, match["constant"])
     is_unknown = match["unknown"]
 
-    embed = info_embed(title="Rating 計算結果")
+    embed = info_embed(
+        title="～～阿吉的定數計算結果～～",
+        description="以下是阿吉計算出的結果喔～",
+    )
     embed.add_field(
-        name="偵測到的歌曲",
+        name="歌曲名稱",
         value=f"{match['title']} | {difficulty}",
         inline=False,
     )
-    embed.add_field(name="偵測到的分數", value=f"{score:,}")
-    embed.add_field(
-        name="預計定數", value=f"{match['constant']:.1f}", inline=False
-    )
+    embed.add_field(name="分數", value=f"{score:,}")
+    embed.add_field(name="定數", value=f"{match['constant']:.1f}", inline=False)
     embed.add_field(name="計算出的 Rating", value=f"{rating:.2f}", inline=False)
-    embed.set_footer(
-        text="數據庫中貌似沒有找到定數呢～上面的是保底R值" if is_unknown else ""
-    )
+    embed.set_footer(text="阿吉沒有找到定數呢～上面的是保底R值" if is_unknown else "")
     return embed
 
 
@@ -39,7 +38,8 @@ class AuthorOnlyView(discord.ui.View):
             return True
 
         await interaction.response.send_message(
-            "只有指令的使用者可以操作這個選單。", ephemeral=True
+            '你應該不是這個指令的使用者吧？(˙ᵕ˙"├┬┴┬\n這個選單只能由使用者操作喔！',
+            ephemeral=True,
         )
         return False
 
@@ -58,15 +58,14 @@ class AuthorOnlyView(discord.ui.View):
             pass
 
 
-async def reject_non_author(
-    interaction: discord.Interaction, author_id: int
-) -> bool:
+async def reject_non_author(interaction: discord.Interaction, author_id: int) -> bool:
     """Reply ephemerally and return True when the interaction is not from the author."""
     if interaction.user.id == author_id:
         return False
 
     await interaction.response.send_message(
-        "只有指令的使用者可以操作這個選單。", ephemeral=True
+        '你應該不是這個指令的使用者吧？(˙ᵕ˙"├┬┴┬\n這個選單只能由使用者操作喔！',
+        ephemeral=True,
     )
     return True
 
@@ -94,7 +93,7 @@ class SongSelect(discord.ui.Select):
             for index, match in enumerate(self.matches)
         ]
         super().__init__(
-            placeholder="請選擇正確的歌曲",
+            placeholder="選擇歌曲！",
             min_values=1,
             max_values=1,
             options=options,
@@ -138,7 +137,7 @@ class RatingResultView(AuthorOnlyView):
         self.selected_index = selected_index
 
         button = discord.ui.Button(
-            label="選取歌曲", style=discord.ButtonStyle.secondary
+            label="選擇歌曲", style=discord.ButtonStyle.secondary
         )
         button.callback = self.select_song
         self.add_item(button)

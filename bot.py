@@ -3,6 +3,7 @@ import os
 
 import discord
 from cogs.boost_day import add as boost_day_setup
+from cogs.mention import add as mention_setup
 from cogs.rating_check import add as rating_check_setup
 from cogs.song_sync import add as song_sync_setup
 from cogs.team_draw import add as team_draw_setup
@@ -21,6 +22,7 @@ token = os.getenv("DISCORD_TOKEN")
 
 handler = logging.FileHandler(filename="discord.log", encoding="utf-8", mode="w")
 intents = discord.Intents.default()
+intents.message_content = True
 
 
 class ChunithmBot(commands.Bot):
@@ -35,6 +37,7 @@ class ChunithmBot(commands.Bot):
         await boost_day_setup(self)
         await team_point_setup(self)
         await rating_check_setup(self)
+        await mention_setup(self)
         await song_sync_setup(self)
         # await team_draw_setup(self)
 
