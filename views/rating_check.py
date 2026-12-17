@@ -8,8 +8,8 @@ def build_result_embed(match: dict, difficulty: str, score: int) -> discord.Embe
     is_unknown = match["unknown"]
 
     embed = info_embed(
-        title="～～阿吉的定數計算結果～～",
-        description="以下是阿吉計算出的結果喔～",
+        title="～～音吉的定數計算結果～～",
+        description="以下是音吉計算出的結果喔～",
     )
     embed.add_field(
         name="歌曲名稱",
@@ -19,7 +19,7 @@ def build_result_embed(match: dict, difficulty: str, score: int) -> discord.Embe
     embed.add_field(name="分數", value=f"{score:,}")
     embed.add_field(name="定數", value=f"{match['constant']:.1f}", inline=False)
     embed.add_field(name="計算出的 Rating", value=f"{rating:.2f}", inline=False)
-    embed.set_footer(text="阿吉沒有找到定數呢～上面的是保底R值" if is_unknown else "")
+    embed.set_footer(text="音吉沒有找到定數呢～上面的是保底R值" if is_unknown else "")
     return embed
 
 

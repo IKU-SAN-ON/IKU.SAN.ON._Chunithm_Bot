@@ -30,7 +30,7 @@ class RatingCheckCog(commands.GroupCog, name="rating"):
             embed = error_embed(
                 description=error.args[0].get(
                     "message",
-                    "阿咧？阿吉好像遇到了一些問題QAQ\n檢查一下指令格式或是圖片是否正確吧！",
+                    "阿咧？音吉好像遇到了一些問題QAQ\n檢查一下指令格式或是圖片是否正確吧！",
                 ),
             )
             # cater for footer limitations
@@ -84,7 +84,7 @@ class RatingCheckCog(commands.GroupCog, name="rating"):
             raise WorldEndNotSupported()
         if not extracted_name or not extracted_difficulty or not extracted_score:
             raise RatingCheckError(
-                message="阿吉近視好像有點嚴重QAQ\n沒辦法從圖片中提取完整的資料啦xc",
+                message="音吉近視好像有點嚴重QAQ\n沒辦法從圖片中提取完整的資料啦xc",
                 details="Extractor API returned incomplete data.",
             )
 
@@ -95,14 +95,14 @@ class RatingCheckCog(commands.GroupCog, name="rating"):
             or constant_result.get("success") is None
         ):
             raise RatingCheckError(
-                message="阿吉找不到這首歌的定數捏QAQ\n請確認圖片中的歌曲名稱是否正確！",
+                message="音吉找不到這首歌的定數捏QAQ\n請確認圖片中的歌曲名稱是否正確！",
                 details=f"Web API returned error: {constant_result.get('error')}",
             )
 
         matches = constant_result.get("data") or []
         if not matches:
             raise RatingCheckError(
-                message="阿吉找不到這首歌的定數捏QAQ\n請確認圖片中的歌曲名稱是否正確！",
+                message="音吉找不到這首歌的定數捏QAQ\n請確認圖片中的歌曲名稱是否正確！",
                 details="getsongconst returned no matches.",
             )
 
