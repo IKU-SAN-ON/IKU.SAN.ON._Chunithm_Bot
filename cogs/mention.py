@@ -129,7 +129,7 @@ class MentionCog(commands.Cog):
                 "這首應該是這樣的吧？",
                 embed=build_result_embed(
                     most_confident,
-                    extracted_name,
+                    extracted_difficulty,
                     extracted_score,
                 ),
                 view=view,
