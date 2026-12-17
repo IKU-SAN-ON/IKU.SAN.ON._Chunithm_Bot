@@ -58,18 +58,6 @@ class AuthorOnlyView(discord.ui.View):
             pass
 
 
-async def reject_non_author(interaction: discord.Interaction, author_id: int) -> bool:
-    """Reply ephemerally and return True when the interaction is not from the author."""
-    if interaction.user.id == author_id:
-        return False
-
-    await interaction.response.send_message(
-        '你應該不是這個指令的使用者吧？(˙ᵕ˙"├┬┴┬\n這個選單只能由使用者操作喔！',
-        ephemeral=True,
-    )
-    return True
-
-
 class SongSelect(discord.ui.Select):
     def __init__(
         self,
@@ -100,9 +88,6 @@ class SongSelect(discord.ui.Select):
         )
 
     async def callback(self, interaction: discord.Interaction):
-        if await reject_non_author(interaction, self.author_id):
-            return
-
         index = int(self.values[0])
         match = self.matches[index]
         embed = build_result_embed(match, self.difficulty, self.score)
@@ -143,9 +128,6 @@ class RatingResultView(AuthorOnlyView):
         self.add_item(button)
 
     async def select_song(self, interaction: discord.Interaction):
-        if await reject_non_author(interaction, self.author_id):
-            return
-
         view = SongSelectView(
             self.matches,
             self.difficulty,
