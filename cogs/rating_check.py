@@ -29,9 +29,16 @@ class RatingCheckCog(commands.GroupCog, name="rating"):
         if isinstance(error, RatingCheckError):
             embed = error_embed(
                 description=error.args[0].get(
-                    "message", "執行指令時發生錯誤，請檢查輸入並重試。"
+                    "message",
+                    "阿咧？阿吉好像遇到了一些問題QAQ\n檢查一下指令格式或是圖片是否正確吧！",
                 ),
             )
+            # cater for footer limitations
+            if (
+                len(error_msg := f"詳細錯誤訊息：{error.args[0].get('details', '')}")
+                <= 2048
+            ):
+                embed.set_footer(text=error_msg)
 
             if not interaction.response.is_done():
                 await interaction.response.send_message(embed=embed, ephemeral=True)
@@ -43,7 +50,7 @@ class RatingCheckCog(commands.GroupCog, name="rating"):
         raise error  # Propagate to global handler if unhandled.
 
     @app_commands.command(
-        name="img_check", description="從 CHUNITHM 結算圖片中計算 Rating 結果。"
+        name="img_check", description="從CHUNITHM結算圖片中計算Rating！"
     )
     @app_commands.describe(image="CHUNITHM 結算圖片")
     async def rating_check(
@@ -77,7 +84,7 @@ class RatingCheckCog(commands.GroupCog, name="rating"):
             raise WorldEndNotSupported()
         if not extracted_name or not extracted_difficulty or not extracted_score:
             raise RatingCheckError(
-                message="無法從圖片中提取資料。",
+                message="阿吉近視好像有點嚴重QAQ\n沒辦法從圖片中提取完整的資料啦xc",
                 details="Extractor API returned incomplete data.",
             )
 
@@ -88,14 +95,14 @@ class RatingCheckCog(commands.GroupCog, name="rating"):
             or constant_result.get("success") is None
         ):
             raise RatingCheckError(
-                message="無法搜尋定數。",
+                message="阿吉找不到這首歌的定數捏QAQ\n請確認圖片中的歌曲名稱是否正確！",
                 details=f"Web API returned error: {constant_result.get('error')}",
             )
 
         matches = constant_result.get("data") or []
         if not matches:
             raise RatingCheckError(
-                message="找不到符合的歌曲，請確認圖片中的歌曲名稱是否正確。",
+                message="阿吉找不到這首歌的定數捏QAQ\n請確認圖片中的歌曲名稱是否正確！",
                 details="getsongconst returned no matches.",
             )
 

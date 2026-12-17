@@ -46,9 +46,16 @@ class BoostDayCog(commands.GroupCog, name="boostday"):
         if isinstance(error, boost_day_exceptions.BoostDayError):
             embed = error_embed(
                 description=error.args[0].get(
-                    "message", "執行指令時發生錯誤，請檢查輸入並重試。"
+                    "message",
+                    "阿咧？阿吉好像遇到了一些問題QAQ\n檢查一下指令格式是否正確吧！",
                 )
             )
+            # cater for footer limitations
+            if (
+                len(error_msg := f"詳細錯誤訊息：{error.args[0].get('details', '')}")
+                <= 2048
+            ):
+                embed.set_footer(text=error_msg)
 
             if not interaction.response.is_done():
                 await interaction.response.send_message(embed=embed, ephemeral=True)
@@ -68,11 +75,13 @@ class BoostDayCog(commands.GroupCog, name="boostday"):
 
         propose_url = f"{WEB_URL_BASE}/input/{token}"
         embed = info_embed(
-            title="加成日提案超連結",
-            description=f"點擊以下超連結前往提案頁面：{propose_url}",
+            title="加成日提案超連結 ദ്ദി(˵ •̀ ᴗ - ˵ ) ✧",
+            description=f"點擊超連結去提案網頁！{propose_url}",
         )
         embed.add_field(
-            name="提示", value="請在30分鐘内完成提交，否則超連結將失效。", inline=False
+            name="提示.ᐟ.ᐟ",
+            value="超連結有效期是**30**分鐘喔！如果太久沒按，連結可是會失效的～",
+            inline=False,
         )
         await interaction.followup.send(embed=embed, ephemeral=True)
 
@@ -94,8 +103,8 @@ class BoostDayCog(commands.GroupCog, name="boostday"):
 
         if not proposals:
             embed = info_embed(
-                title="沒有加成日提案",
-                description=f"您在 {month_key} 沒有任何加成日提案。",
+                title="好像...沒有？",
+                description=f"你在`{month_key}`好像沒有加成日提案呢！",
                 color=discord.Color.blue(),
             )
             await interaction.followup.send(embed=embed, ephemeral=True)
@@ -108,8 +117,8 @@ class BoostDayCog(commands.GroupCog, name="boostday"):
         calendar_file = discord.File(calendar_png, filename="calendar.png")
 
         embed = info_embed(
-            title=f"你的加成日提案：{month_key}",
-            description="請查看以下日曆圖。\n藍色框選的日期為你已提案的日期。",
+            title=f"{month_key}的加成日提案",
+            description="嘻嘻，找到啦～\n請查看以下日曆圖，框框有藍色背景日期就是你提案的日期喔！",
         )
         embed.set_image(url=f"attachment://{calendar_file.filename}")
 
@@ -146,7 +155,8 @@ class BoostDayAdminCog(commands.GroupCog, name="boostday-admin"):
         if isinstance(error, boost_day_exceptions.BoostDayError):
             embed = error_embed(
                 description=error.args[0].get(
-                    "message", "執行指令時發生錯誤，請檢查輸入並重試。"
+                    "message",
+                    "阿咧？阿吉好像遇到了一些問題QAQ\n檢查一下輸入是否正確吧！",
                 )
             )
 
@@ -172,8 +182,8 @@ class BoostDayAdminCog(commands.GroupCog, name="boostday-admin"):
 
         if not proposals:
             embed = info_embed(
-                title="沒有加成日提案",
-                description=f"{month_key} 沒有任何加成日提案。",
+                title="沒有加成日提案呢～",
+                description=f"{month_key}沒有任何加成日提案。是不是忘記叫團員投票了？owo",
                 color=discord.Color.blue(),
             )
             await interaction.response.send_message(embed=embed, ephemeral=True)
@@ -189,12 +199,12 @@ class BoostDayAdminCog(commands.GroupCog, name="boostday-admin"):
             calendar_file = discord.File(calendar_png, filename="calendar.png")
 
             embed = info_embed(
-                title=f"{month_key} 的加成日提案統計",
-                description="請查看以下日曆圖。\n綠色越深的日期表示該日期的提案數量越多。",
+                title=f"{month_key}的加成日提案統計",
+                description="統計完成！\n請團長大人（？）查看以下日曆圖！",
                 fields=[
                     (
-                        "説明",
-                        "日曆圖中綠色越亮的日期表示該日期的提案數量越多。\n\n日曆中右方的數字表示該日期的提案數量。\n\n帶有吉娃娃圖標的日期表示該日期的提案數量在本月排名前二。",
+                        "説明.ᐟ.ᐟ",
+                        "日曆圖中框框背景的綠色越亮，就代表那天收到的提案數量越多！\n\n框框裏右方的數字表示那天有多少提案數量！\n\n看到可愛的吉娃娃了嗎？這代表那天的提案數量在本月排名前二，是阿吉私人推薦的加成日定案喔！",
                         False,
                     ),
                 ],
