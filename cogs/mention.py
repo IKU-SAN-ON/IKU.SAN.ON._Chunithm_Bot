@@ -130,7 +130,7 @@ class MentionCog(commands.Cog):
                 embed=build_result_embed(
                     most_confident,
                     extracted_name,
-                    extracted_difficulty,
+                    extracted_score,
                 ),
                 view=view,
             )
