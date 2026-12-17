@@ -24,6 +24,20 @@ class MentionCog(commands.Cog):
         if ("rks" in message.content.lower()) or ("這多少" in message.content):
             attachments = message.attachments
 
+            # This handles the case where the message is a reply to another message
+            # with the attachment
+            if not attachments and message.reference and message.reference.message_id:
+                referenced = message.reference.resolved
+                if not isinstance(referenced, discord.Message):
+                    try:
+                        referenced = await message.channel.fetch_message(
+                            message.reference.message_id
+                        )
+                    except discord.HTTPException:
+                        referenced = None
+                if isinstance(referenced, discord.Message):
+                    attachments = referenced.attachments
+
             # Check the number of attachments
             if len(attachments) == 0:
                 await message.channel.send("什麼什麼多少？阿吉不知道你在說什麼啦 owo")
