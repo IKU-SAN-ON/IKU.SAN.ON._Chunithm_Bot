@@ -47,7 +47,7 @@ class BoostDayCog(commands.GroupCog, name="boostday"):
             embed = error_embed(
                 description=error.args[0].get(
                     "message",
-                    "阿咧？阿吉好像遇到了一些問題QAQ\n檢查一下指令格式是否正確吧！",
+                    "阿咧？音吉好像遇到了一些問題QAQ\n檢查一下指令格式是否正確吧！",
                 )
             )
             # cater for footer limitations
@@ -156,7 +156,7 @@ class BoostDayAdminCog(commands.GroupCog, name="boostday-admin"):
             embed = error_embed(
                 description=error.args[0].get(
                     "message",
-                    "阿咧？阿吉好像遇到了一些問題QAQ\n檢查一下輸入是否正確吧！",
+                    "阿咧？音吉好像遇到了一些問題QAQ\n檢查一下輸入是否正確吧！",
                 )
             )
 
@@ -203,7 +203,7 @@ class BoostDayAdminCog(commands.GroupCog, name="boostday-admin"):
                 description="統計完成！\n請團長大人（？）查看以下日曆圖！",
                 fields=[
                     (
-                        "説明.ᐟ.ᐟ",
+                        "説明 .ᐟ.ᐟ",
                         "日曆圖中框框背景的綠色越亮，就代表那天收到的提案數量越多！\n\n框框裏右方的數字表示那天有多少提案數量！\n\n看到可愛的吉娃娃了嗎？這代表那天的提案數量在本月排名前二，是阿吉私人推薦的加成日定案喔！",
                         False,
                     ),

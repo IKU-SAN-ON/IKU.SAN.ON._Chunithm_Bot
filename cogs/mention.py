@@ -40,11 +40,11 @@ class MentionCog(commands.Cog):
 
             # Check the number of attachments
             if len(attachments) == 0:
-                await message.channel.send("什麼什麼多少？阿吉不知道你在說什麼啦 owo")
+                await message.channel.send("什麼什麼多少？音吉不知道你在說什麼啦 owo")
                 return
 
             if len(attachments) >= 2:
-                await message.channel.send("太多圖片了，阿吉的單核CPU要燒掉了 xc")
+                await message.channel.send("太多圖片了，音吉的單核CPU要燒掉了 xc")
                 return
 
             attachment = attachments[0]  # Get the first (and only) attachment
@@ -53,7 +53,7 @@ class MentionCog(commands.Cog):
             if (attachment.content_type is None) or (
                 not attachment.content_type.startswith("image/")
             ):
-                await message.channel.send("這不是圖片啦，阿吉不會算的啦 xc")
+                await message.channel.send("這不是圖片啦，音吉不會算的啦 xc")
                 return
 
             try:
@@ -65,7 +65,7 @@ class MentionCog(commands.Cog):
                 )
             except ImageProcessingError:
                 await message.channel.send(
-                    "阿咧？圖片好像有點問題 對不起阿吉沒辦法算QAQ"
+                    "阿咧？圖片好像有點問題 對不起音吉沒辦法算QAQ"
                 )
                 return
 
@@ -81,7 +81,7 @@ class MentionCog(commands.Cog):
                 result = await extract_rating_from_image(data)
             except RatingCheckError as error:
                 await message.channel.send(
-                    "阿吉在算的時候遇到了一些問題xc\n-# 詳細錯誤訊息\n```\n"
+                    "音吉在算的時候遇到了一些問題xc\n-# 詳細錯誤訊息\n```\n"
                     + error.args[0].get("message", "無法從圖片中提取資料。")
                     + "\n```"
                 )
@@ -97,7 +97,7 @@ class MentionCog(commands.Cog):
                 )
                 return
             if not extracted_name or not extracted_difficulty or not extracted_score:
-                await message.channel.send("阿吉沒辦法從圖片中提取完整的資料QAQ")
+                await message.channel.send("音吉沒辦法從圖片中提取完整的資料QAQ")
                 return
 
             try:
@@ -106,7 +106,7 @@ class MentionCog(commands.Cog):
                 )
             except RatingCheckError as error:
                 await message.channel.send(
-                    "阿吉找不到這首歌的定數捏QAQ\n-# 詳細錯誤訊息\n```\n"
+                    "音吉找不到這首歌的定數捏QAQ\n-# 詳細錯誤訊息\n```\n"
                     + error.args[0].get("message", "無法搜尋定數。")
                     + "\n```"
                 )
@@ -117,7 +117,7 @@ class MentionCog(commands.Cog):
                 or constant_result.get("success") is None
             ):
                 await message.channel.send(
-                    "阿吉找不到這首歌的定數捏QAQ\n-# 詳細錯誤訊息\n```\n"
+                    "音吉找不到這首歌的定數捏QAQ\n-# 詳細錯誤訊息\n```\n"
                     + constant_result.get("message", "無法搜尋定數。")
                     + "\n```"
                 )
@@ -126,7 +126,7 @@ class MentionCog(commands.Cog):
             matches = constant_result.get("data") or []
             if not matches:
                 await message.channel.send(
-                    "阿吉找不到這首歌的定數捏QAQ\n-# 詳細錯誤訊息\n```\n"
+                    "音吉找不到這首歌的定數捏QAQ\n-# 詳細錯誤訊息\n```\n"
                     + constant_result.get("message", "無法搜尋定數。")
                     + "\n```"
                 )
