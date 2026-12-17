@@ -111,6 +111,7 @@ COPY --chown=bot:bot exceptions ./exceptions
 COPY --chown=bot:bot parser ./parser
 COPY --chown=bot:bot services ./services
 COPY --chown=bot:bot utils ./utils
+COPY --chown=bot:bot views ./views
 COPY --chown=bot:bot assets ./assets
 
 # Make sure the state directory and log location are writable even without a
