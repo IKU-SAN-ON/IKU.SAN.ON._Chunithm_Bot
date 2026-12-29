@@ -1,27 +1,44 @@
 # IKU.SAN.ON._Chunithm_Bot
 
-Discord bot for Chunithm utilities. Current branch focuses on boost-day scheduling with slash commands and SQLite persistence.
+Discord bot and private internal API for Chunithm team utilities.
 
-## Features (current)
-- Slash commands:
-	- `/boostday propose YYYY-MM-DD` — propose a boost day date (future dates, current or next month; blocks current-month proposals after the 15th; duplicate same-date per user/month rejected).
-	- `/boostday view_self [YYYY-MM]` — list all your proposals for the month (defaults to current month).
-	- `/boostday view_all [YYYY-MM]` — list all proposals for the month (defaults to current month).
-    - `/teampoint set_channel CHANNEL` — decide which channel to interact this service with
-    - `/teampoint update` — list all team members and their team points
-- Persistence:
-	- SQLite `data/bot.db` auto-initialized on startup.
-	- Tables: proposals (unique per user/month/date), votes (one vote per user/month), state (per-month status + winning date placeholder).
+## Bot process
 
-## Setup
-1) Python 3.11+ recommended.
-2) Install dependencies: `pip install -r requirements.txt`
-3) Create `.env` with:
-	 - `DISCORD_TOKEN=your_bot_token`
-     - `PARSER_SEGA_ID=your_sega_account`
-     - `PARSER_SEGA_PW=your_sega_password`
-4) Run the bot: `python bot.py`
+`python bot.py` runs the discord.py gateway bot.
 
-## Notes
-- Database lives at `data/bot.db` and is created/migrated automatically.
-- Multiple distinct dates per user per month are allowed; identical duplicates are blocked.
+Current slash commands include:
+
+- `/boostday ...` — Boost Day proposals and links.
+- `/team-course browse` — create a short-lived member link to the web team-course proposal pages.
+- `/rating`, `/mention`, and song sync utilities.
+
+## Private bot API
+
+`api/main.py` is a FastAPI service started with:
+
+```sh
+python -m uvicorn api.main:app --host 0.0.0.0 --port 8001
+```
+
+It is intended only for the private Docker network. It exposes no public port and disables FastAPI documentation routes.
+
+Endpoints:
+
+- `GET /healthz`
+- `GET /internal/discord/channels` — text/announcement channels in `DISCORD_GUILD_ID`
+- `POST /internal/team-scores/capture` — fetch current CHUNITHM team-course scores through the existing Playwright parser
+
+The two data endpoints require `X-API-Key: $BOT_API_KEY`.
+
+Relevant environment:
+
+```env
+DISCORD_TOKEN=
+DISCORD_GUILD_ID=
+BOT_API_KEY=
+BOT_API_ALLOWED_CHANNEL_IDS=
+PARSER_SEGA_ID=
+PARSER_SEGA_PW=
+```
+
+`BOT_API_ALLOWED_CHANNEL_IDS` is an optional comma-separated channel allowlist. Parser state is stored under `/app/data`; mount that directory writable for both bot containers.

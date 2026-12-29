@@ -10,7 +10,7 @@ services:
     #   sudo chown -R 1000:1000 ./data
     # (or switch to a named volume).
     volumes:
-      - ./data/bot.db:/app/data/bot.db
+      - ./data:/app/data
     networks:
       - webbot_network
 

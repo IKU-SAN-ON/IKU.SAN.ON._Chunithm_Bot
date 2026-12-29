@@ -14,7 +14,7 @@ from typing import Annotated, Any
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
 logger = logging.getLogger("discord.bot.api")
 
@@ -44,6 +44,38 @@ class DiscordChannelList(BaseModel):
 
 class HealthResponse(BaseModel):
     ok: bool
+
+
+class TeamScoresResponse(BaseModel):
+    scores: dict[str, int]
+
+
+class DiscordEmbedField(BaseModel):
+    name: str = Field(min_length=1, max_length=256)
+    value: str = Field(min_length=1, max_length=1024)
+    inline: bool = False
+
+
+class DiscordEmbed(BaseModel):
+    title: str | None = Field(default=None, max_length=256)
+    description: str | None = Field(default=None, max_length=4096)
+    color: int | None = Field(default=None, ge=0, le=0xFFFFFF)
+    fields: list[DiscordEmbedField] = Field(default_factory=list, max_length=25)
+
+    @model_validator(mode="after")
+    def has_content(self) -> "DiscordEmbed":
+        if not self.title and not self.description and not self.fields:
+            raise ValueError("Embed must contain a title, description or fields.")
+        return self
+
+
+class SendDiscordMessageRequest(BaseModel):
+    channelId: str = Field(pattern=r"^\d{5,32}$")
+    embed: DiscordEmbed
+
+
+class SendDiscordMessageResponse(BaseModel):
+    messageId: str
 
 
 def _require_api_key(x_api_key: str | None) -> None:
@@ -141,3 +173,88 @@ async def list_discord_channels(
         raise HTTPException(status_code=502, detail="Discord is unavailable.") from exc
 
     return DiscordChannelList(channels=channels)
+
+
+@app.post("/internal/team-scores/capture", response_model=TeamScoresResponse)
+async def capture_team_scores(
+    x_api_key: Annotated[str | None, Header(alias="X-API-Key")] = None,
+) -> TeamScoresResponse:
+    _require_api_key(x_api_key)
+
+    try:
+        from parser.team_course import get_team_course_scores
+
+        raw_scores = await get_team_course_scores()
+    except Exception as exc:
+        logger.exception("Failed to fetch team course scores")
+        raise HTTPException(
+            status_code=502, detail="Team scores could not be fetched."
+        ) from exc
+
+    if not isinstance(raw_scores, dict):
+        raise HTTPException(status_code=502, detail="Team scores are invalid.")
+    scores: dict[str, int] = {}
+    for raw_name, raw_score in raw_scores.items():
+        name = str(raw_name).strip()
+        if not name or isinstance(raw_score, bool):
+            raise HTTPException(status_code=502, detail="Team scores are invalid.")
+        try:
+            score = int(raw_score)
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(
+                status_code=502, detail="Team scores are invalid."
+            ) from exc
+        if score < 0:
+            raise HTTPException(status_code=502, detail="Team scores are invalid.")
+        scores[name] = score
+    if not scores:
+        raise HTTPException(status_code=502, detail="No team scores were returned.")
+
+    return TeamScoresResponse(scores=scores)
+
+
+@app.post("/internal/discord/messages", response_model=SendDiscordMessageResponse)
+async def send_discord_message(
+    payload: SendDiscordMessageRequest,
+    x_api_key: Annotated[str | None, Header(alias="X-API-Key")] = None,
+) -> SendDiscordMessageResponse:
+    _require_api_key(x_api_key)
+
+    token = os.getenv("DISCORD_TOKEN", "")
+    if not token:
+        logger.error("DISCORD_TOKEN is not configured")
+        raise HTTPException(status_code=503, detail="Service is not configured.")
+
+    embed = payload.embed.model_dump(exclude_none=True)
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            response = await client.post(
+                f"{DISCORD_API_BASE}/channels/{payload.channelId}/messages",
+                headers={
+                    "Authorization": f"Bot {token}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "embeds": [embed],
+                    "allowed_mentions": {"parse": []},
+                },
+            )
+    except httpx.HTTPError as exc:
+        logger.warning("Failed to reach Discord message API: %s", exc)
+        raise HTTPException(status_code=502, detail="Discord is unavailable.") from exc
+
+    if response.status_code != 200:
+        logger.warning(
+            "Discord message API returned HTTP %s: %s",
+            response.status_code,
+            response.text[:500],
+        )
+        raise HTTPException(status_code=502, detail="Discord could not send the message.")
+
+    try:
+        message_id = str(response.json()["id"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="Discord returned an invalid response.") from exc
+    if not message_id:
+        raise HTTPException(status_code=502, detail="Discord returned an invalid response.")
+    return SendDiscordMessageResponse(messageId=message_id)
