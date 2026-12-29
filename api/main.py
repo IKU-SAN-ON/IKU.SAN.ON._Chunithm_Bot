@@ -7,14 +7,16 @@ the internal application network and every data endpoint requires BOT_API_KEY.
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import logging
 import os
+import re
 from typing import Annotated, Any
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 logger = logging.getLogger("discord.bot.api")
 
@@ -76,6 +78,28 @@ class SendDiscordMessageRequest(BaseModel):
 
 class SendDiscordMessageResponse(BaseModel):
     messageId: str
+
+
+class DisplayNamesRequest(BaseModel):
+    userIds: list[str] = Field(min_length=1, max_length=25)
+
+    @field_validator("userIds")
+    @classmethod
+    def validate_user_ids(cls, values: list[str]) -> list[str]:
+        result: list[str] = []
+        for value in values:
+            cleaned = value.strip()
+            if not re.fullmatch(r"\d{5,32}", cleaned):
+                raise ValueError("Invalid Discord user ID.")
+            if cleaned not in result:
+                result.append(cleaned)
+        if not result:
+            raise ValueError("At least one user ID is required.")
+        return result
+
+
+class DisplayNamesResponse(BaseModel):
+    displayNames: dict[str, str]
 
 
 def _require_api_key(x_api_key: str | None) -> None:
@@ -258,3 +282,64 @@ async def send_discord_message(
     if not message_id:
         raise HTTPException(status_code=502, detail="Discord returned an invalid response.")
     return SendDiscordMessageResponse(messageId=message_id)
+
+
+def _discord_display_name(member: Any) -> str | None:
+    if not isinstance(member, dict):
+        return None
+    user = member.get("user")
+    candidates = [
+        member.get("nick"),
+        user.get("global_name") if isinstance(user, dict) else None,
+        user.get("username") if isinstance(user, dict) else None,
+    ]
+    for candidate in candidates:
+        if isinstance(candidate, str) and candidate.strip():
+            return candidate.strip()
+    return None
+
+
+@app.post("/internal/discord/display-names", response_model=DisplayNamesResponse)
+async def get_discord_display_names(
+    payload: DisplayNamesRequest,
+    x_api_key: Annotated[str | None, Header(alias="X-API-Key")] = None,
+) -> DisplayNamesResponse:
+    _require_api_key(x_api_key)
+
+    token = os.getenv("DISCORD_TOKEN", "")
+    guild_id = os.getenv("DISCORD_GUILD_ID", "").strip()
+    if not token or not guild_id:
+        logger.error("DISCORD_TOKEN or DISCORD_GUILD_ID is not configured")
+        raise HTTPException(status_code=503, detail="Service is not configured.")
+
+    semaphore = asyncio.Semaphore(5)
+
+    async def fetch_name(client: httpx.AsyncClient, user_id: str) -> tuple[str, str | None]:
+        async with semaphore:
+            try:
+                response = await client.get(
+                    f"{DISCORD_API_BASE}/guilds/{guild_id}/members/{user_id}",
+                    headers={"Authorization": f"Bot {token}"},
+                )
+            except httpx.HTTPError:
+                return user_id, None
+        if response.status_code != 200:
+            return user_id, None
+        try:
+            return user_id, _discord_display_name(response.json())
+        except ValueError:
+            return user_id, None
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            results = await asyncio.gather(
+                *(fetch_name(client, user_id) for user_id in payload.userIds)
+            )
+    except httpx.HTTPError as exc:
+        logger.warning("Failed to reach Discord member API: %s", exc)
+        raise HTTPException(status_code=502, detail="Discord is unavailable.") from exc
+
+    display_names = {
+        user_id: name for user_id, name in results if name is not None
+    }
+    return DisplayNamesResponse(displayNames=display_names)
