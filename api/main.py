@@ -244,6 +244,10 @@ async def send_discord_message(
 ) -> SendDiscordMessageResponse:
     _require_api_key(x_api_key)
 
+    allowed = _allowed_channel_ids()
+    if allowed and payload.channelId not in allowed:
+        raise HTTPException(status_code=403, detail="Channel is not allowed.")
+
     token = os.getenv("DISCORD_TOKEN", "")
     if not token:
         logger.error("DISCORD_TOKEN is not configured")

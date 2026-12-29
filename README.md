@@ -41,4 +41,4 @@ PARSER_SEGA_ID=
 PARSER_SEGA_PW=
 ```
 
-`BOT_API_ALLOWED_CHANNEL_IDS` is an optional comma-separated channel allowlist. Parser state is stored under `/app/data`; mount that directory writable for both bot containers.
+`BOT_API_ALLOWED_CHANNEL_IDS` is an optional comma-separated channel allowlist. It filters both listed channels and message sends. Parser state is stored under `/app/data`; mount that directory writable for both bot containers.
