@@ -6,12 +6,14 @@ from cogs.boost_day import add as boost_day_setup
 from cogs.mention import add as mention_setup
 from cogs.rating_check import add as rating_check_setup
 from cogs.song_sync import add as song_sync_setup
+from cogs.team_course import add as team_course_setup
 from cogs.team_draw import add as team_draw_setup
 from cogs.team_point import add as team_point_setup
 from discord.ext import commands
 from exceptions.rating_check_exceptions import RatingCheckError
 from exceptions.boost_day_exceptions import BoostDayError
 from exceptions.song_sync_exceptions import SyncFailException
+from exceptions.team_course_exceptions import TeamCourseError
 from exceptions.team_draw_exceptions import TeamDrawError
 from exceptions.team_point_exceptions import TeamPointError
 from utils.embed import error_embed
@@ -39,6 +41,7 @@ class ChunithmBot(commands.Bot):
         await rating_check_setup(self)
         await mention_setup(self)
         await song_sync_setup(self)
+        await team_course_setup(self)
         # await team_draw_setup(self)
 
         # Sync application (slash) commands on startup.
@@ -66,6 +69,7 @@ async def on_app_command_error(
             TeamPointError,
             RatingCheckError,
             SyncFailException,
+            TeamCourseError,
         ),
     ):
         return  # Handled in respective cogs

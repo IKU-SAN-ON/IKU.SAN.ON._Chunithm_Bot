@@ -105,6 +105,7 @@ RUN python -m playwright install --only-shell chromium \
 # Copy only what the bot needs at runtime. Local state (data/*.db), caches and
 # secrets are excluded by .dockerignore and are not baked into the image.
 COPY --chown=bot:bot bot.py ./
+COPY --chown=bot:bot api ./api
 COPY --chown=bot:bot cogs ./cogs
 COPY --chown=bot:bot data ./data
 COPY --chown=bot:bot exceptions ./exceptions
