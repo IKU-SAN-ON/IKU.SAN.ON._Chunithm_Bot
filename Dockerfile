@@ -64,7 +64,9 @@ RUN apt-get update \
         fonts-liberation \
         libasound2t64 \
         libatk1.0-0t64 \
+        libatk-bridge2.0-0t64 \
         libatspi2.0-0t64 \
+        libcairo2 \
         libcups2t64 \
         libdbus-1-3 \
         libdrm2 \
@@ -73,6 +75,7 @@ RUN apt-get update \
         libglib2.0-0t64 \
         libnspr4 \
         libnss3 \
+        libpango-1.0-0 \
         libx11-6 \
         libxcb1 \
         libxcomposite1 \
@@ -89,6 +92,11 @@ COPY --from=builder /install/lib/python3.14/site-packages /usr/local/lib/python3
 # only used for video recording, so drop it along with every non-English locale.
 # pip/setuptools from the base image are not needed at runtime.
 RUN python -m playwright install --only-shell chromium \
+    && HEADLESS_SHELL="$(find "${PLAYWRIGHT_BROWSERS_PATH}" -type f \( -name headless_shell -o -name chrome-headless-shell \) | head -n 1)" \
+    && test -n "${HEADLESS_SHELL}" \
+    && ldd "${HEADLESS_SHELL}" > /tmp/headless-ldd.txt \
+    && ! grep -q 'not found' /tmp/headless-ldd.txt \
+    && rm -f /tmp/headless-ldd.txt \
     && find "${PLAYWRIGHT_BROWSERS_PATH}" -type f -path '*/locales/*' ! -name 'en-US.pak' -delete \
     && rm -rf "${PLAYWRIGHT_BROWSERS_PATH}"/ffmpeg-* \
     && chmod -R a+rX "${PLAYWRIGHT_BROWSERS_PATH}" \
